@@ -17,8 +17,10 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
+# [100] Conditional type-checking import — avoids circular import at runtime
 if TYPE_CHECKING:
     from agbs_timestamp.sources import LadderConfig
+# [-----END [100]-----]
 
 
 # [20000] Beacon intent: enumerations
@@ -38,12 +40,16 @@ class SourceType(str, Enum):
     comparison with raw strings work without additional conversion.
     """
 
+    # [010] canonical rung-name string values, one per MAL rung
     REPLAY = "replay"
     RFC3161_TSA = "rfc3161_tsa"
     NTP_SYNC_VERIFIED = "ntp_sync_verified"
     NTP_DIRECT_VERIFIED = "ntp_direct_verified"
     LOCAL_CLOCK = "local_clock"
     MANUAL_ENTRY = "manual_entry"
+    # [-----END [010]-----]
+
+# [-----END [100]-----]
 
 
 # [200] Confidence — enumeration of confidence labels per spec §12.3
@@ -59,9 +65,13 @@ class Confidence(str, Enum):
     subjective factors (per spec §12.3).
     """
 
+    # [010] canonical confidence-label string values
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
+    # [-----END [010]-----]
+
+# [-----END [200]-----]
 
 
 # [30000] Beacon intent: Mint Time Envelope data type
@@ -94,16 +104,24 @@ class MTE:
     duration of the canonization event.
     """
 
+    # [010] AGBS §4352 (agbs-4352) MTE core fields
     timestamp_local: str
     timestamp_utc: str
     utc_offset: str
     timezone_iana: str
+    # [-----END [010]-----]
+
+    # [020] AGBS §4356 (agbs-4356) provenance attribution fields
     source_type: SourceType
     source_id: str
     confidence: Confidence
-    extra: dict[str, Any] = field(default_factory=dict)
+    # [-----END [020]-----]
 
-    # [010] to_dict — serialize for manifest construction
+    # [030] Toolkit-specific extensible diagnostic dict
+    extra: dict[str, Any] = field(default_factory=dict)
+    # [-----END [030]-----]
+
+    # [040] to_dict — serialize for manifest construction
 
     def to_dict(self) -> dict[str, Any]:
         """
@@ -112,11 +130,23 @@ class MTE:
         Enum members are converted to their string values so the result
         round-trips through json.dumps without a custom encoder.
         """
+
+        # [001] convert dataclass to dict via stdlib helper
         d = asdict(self)
+        # [-----END [001]-----]
+
+        # [002] coerce enum members to their string values for JSON safety
         d["source_type"] = self.source_type.value
         d["confidence"] = self.confidence.value
+        # [-----END [002]-----]
+
+        # [003] return JSON-safe representation
         return d
-        # [-----END [010]-----]
+        # [-----END [003]-----]
+
+    # [-----END [040]-----]
+
+# [-----END [100]-----]
 
 
 # [40000] Beacon intent: acquire() orchestrator
@@ -166,14 +196,22 @@ def acquire(
             ...     replay_provenance="from_manifest:doc.md.manifest.json",
             ... )
     """
-    # [010] late-imported sources module — avoids circular import at module load
-    from agbs_timestamp.sources import load_default_config, walk_ladder
 
+    # [010] late-import sources to avoid circular import at module load
+    from agbs_timestamp.sources import load_default_config, walk_ladder
+    # [-----END [010]-----]
+
+    # [020] resolve config — use supplied or load defaults
     cfg = config if config is not None else load_default_config()
+    # [-----END [020]-----]
+
+    # [030] delegate to ladder walker and return latched MTE
     return walk_ladder(
         config=cfg,
         replay_timestamp=replay_timestamp,
         replay_provenance=replay_provenance,
         manual_timestamp=manual_timestamp,
     )
-    # [-----END [010]-----]
+    # [-----END [030]-----]
+
+# [-----END [100]-----]
