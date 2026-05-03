@@ -1,0 +1,64 @@
+# pyproject.toml — agbs-timestamp
+#
+# Timestamping primitive for agbs-canon-toolkit. Provides Mint Time Envelope
+# (MTE) generation and verification with explicit source attribution per
+# AGBS v0.5.0 §4350-§4356.
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agbs-timestamp"
+version = "0.1.0"
+description = "AGBS timestamping primitive — Mint Time Envelope generation and verification"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Travis Rillos" },
+]
+keywords = ["agbs", "timestamp", "rfc3161", "ntp", "provenance", "canonization"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+dependencies = [
+    # NTP client for Rung 4 (direct-query verification).
+    "ntplib>=0.4.0",
+    # RFC 3161 TSA client for Rung 2.
+    "rfc3161-client>=0.1.0",
+    # TOML parser for configuration files (stdlib in 3.11+, no extra dep needed).
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10",
+    "freezegun>=1.5",  # for time-related test mocking
+]
+
+[project.scripts]
+agbs-timestamp = "agbs_timestamp.cli:main"
+
+[project.urls]
+Repository = "https://github.com/xroadtraveler/agbs-canon-toolkit"
+Documentation = "https://github.com/xroadtraveler/agbs-canon-toolkit/tree/main/docs"
+Issues = "https://github.com/xroadtraveler/agbs-canon-toolkit/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+agbs_timestamp = ["py.typed"]
