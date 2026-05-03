@@ -1,0 +1,72 @@
+# pyproject.toml — agbs-canon-toolkit workspace root
+#
+# This file configures workspace-wide development tooling for the
+# agbs-canon-toolkit monorepo. It is NOT a Python package itself; the
+# installable packages live under packages/ and have their own
+# pyproject.toml files.
+#
+# Workspace structure:
+#   packages/agbs-timestamp/      — timestamping primitive (library + CLI)
+#   packages/agbs-canonize/       — canonization engine (library + GUI + CLI)
+#   packages/agbs-artc/           — .artc container packaging (library + GUI + CLI)
+#   packages/agbs-toolkit-gui/    — unified GUI shell
+ 
+[tool.ruff]
+# Linting and formatting configuration applied across all packages.
+line-length = 100
+target-version = "py311"
+ 
+[tool.ruff.lint]
+# Enabled rule sets:
+#   E, W   — pycodestyle errors and warnings
+#   F      — pyflakes
+#   I      — isort (import ordering)
+#   N      — pep8-naming
+#   UP     — pyupgrade (modern Python idioms)
+#   B      — flake8-bugbear (likely bugs)
+#   SIM    — flake8-simplify
+#   RUF    — ruff-specific rules
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = [
+    "E501",  # line-too-long (handled by formatter)
+]
+ 
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+ 
+[tool.mypy]
+# Strict type checking applied across all packages.
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+ 
+[tool.pytest.ini_options]
+# Test discovery across the workspace.
+testpaths = ["packages", "tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+ 
+[tool.coverage.run]
+source = ["packages"]
+branch = true
+ 
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
