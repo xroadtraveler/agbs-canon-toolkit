@@ -27,19 +27,12 @@ import platform
 import re
 import socket
 import subprocess
-import sys
+import tomllib
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
-
-# [100] Conditional tomllib import — stdlib in 3.11+, fallback for older
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    import tomli as tomllib  # type: ignore[import-not-found]
-# [-----END [100]-----]
 
 from agbs_timestamp.core import MTE, Confidence, SourceType
 
@@ -101,6 +94,7 @@ class TimestampAcquisitionError(RuntimeError):
 
     # [-----END [010]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -137,6 +131,7 @@ class LadderConfig:
     ntp_timeout_seconds: int = 5
     privacy_host_token: str = "local"
 
+
 # [-----END [100]-----]
 
 
@@ -164,20 +159,17 @@ def _config_path() -> Path:
     # [020] resolve platform-default base directory
     system = platform.system()
     if system == "Darwin":
-
         # [001] macOS Application Support convention
         base = Path.home() / "Library" / "Application Support"
         # [-----END [001]-----]
 
     elif system == "Windows":
-
         # [002] Windows APPDATA with home-dir fallback
         appdata = os.environ.get("APPDATA")
         base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
         # [-----END [002]-----]
 
     else:
-
         # [003] Linux/Unix XDG convention with home-dir fallback
         xdg = os.environ.get("XDG_CONFIG_HOME")
         base = Path(xdg) if xdg else Path.home() / ".config"
@@ -188,6 +180,7 @@ def _config_path() -> Path:
     # [030] join base with toolkit-specific subpath
     return base / "agbs-toolkit" / "timestamp.toml"
     # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -209,7 +202,6 @@ def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     # [010] iterate environment variables looking for our prefix
     prefix = "AGBS_TIMESTAMP_"
     for env_key, env_val in os.environ.items():
-
         # [001] skip non-prefixed and skip the config-path override
         if not env_key.startswith(prefix) or env_key == "AGBS_TIMESTAMP_CONFIG":
             continue
@@ -232,6 +224,7 @@ def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     # [020] return mutated config dict
     return cfg_dict
     # [-----END [020]-----]
+
 
 # [-----END [300]-----]
 
@@ -269,6 +262,7 @@ def _coerce_env_value(val: str) -> Any:
     # [040] fall through to raw string
     return val
     # [-----END [040]-----]
+
 
 # [-----END [400]-----]
 
@@ -316,15 +310,14 @@ def load_default_config() -> LadderConfig:
         rung_order=mal.get("order", defaults.rung_order),
         rung_disabled=mal.get("disabled", defaults.rung_disabled),
         rfc3161_endpoints=rfc3161.get("endpoints", defaults.rfc3161_endpoints),
-        rfc3161_timeout_seconds=rfc3161.get(
-            "timeout_seconds", defaults.rfc3161_timeout_seconds
-        ),
+        rfc3161_timeout_seconds=rfc3161.get("timeout_seconds", defaults.rfc3161_timeout_seconds),
         ntp_servers=ntp.get("servers", defaults.ntp_servers),
         ntp_tolerance_ms=ntp.get("tolerance_ms", defaults.ntp_tolerance_ms),
         ntp_timeout_seconds=ntp.get("timeout_seconds", defaults.ntp_timeout_seconds),
         privacy_host_token=privacy.get("host_token", defaults.privacy_host_token),
     )
     # [-----END [050]-----]
+
 
 # [-----END [500]-----]
 
@@ -358,7 +351,7 @@ def _build_mte_from_datetime(
 
     # [020] truncate to whole-second precision per AGBS §4352
     dt_local = dt_local.replace(microsecond=0)
-    dt_utc = dt_local.astimezone(timezone.utc).replace(microsecond=0)
+    dt_utc = dt_local.astimezone(UTC).replace(microsecond=0)
     # [-----END [020]-----]
 
     # [030] format UTC offset string as ±HHMM
@@ -391,6 +384,7 @@ def _build_mte_from_datetime(
     )
     # [-----END [060]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -401,8 +395,13 @@ def _resolve_iana_name(dt: datetime) -> str:
     """
     Best-effort extraction of an IANA timezone name from a datetime.
 
-    Returns the IANA name if the datetime's tzinfo is a ZoneInfo instance,
-    otherwise returns "UNKNOWN" per AGBS §4352 (agbs-4352).
+    Resolution order:
+      1. If the datetime's tzinfo is a ZoneInfo instance, return its key.
+      2. Otherwise, query tzlocal for the system's IANA timezone name.
+         This is the path used on Windows, where the OS exposes a
+         Windows-format timezone name rather than an IANA one.
+      3. Fall through to "UNKNOWN" per AGBS §4352 (agbs-4352) if both
+         resolution attempts fail.
     """
 
     # [010] inspect tzinfo for ZoneInfo and return key if present
@@ -411,9 +410,21 @@ def _resolve_iana_name(dt: datetime) -> str:
         return tzinfo.key
     # [-----END [010]-----]
 
-    # [020] fall through to canonical UNKNOWN value
-    return "UNKNOWN"
+    # [020] fall back to tzlocal for system-level IANA name resolution
+    try:
+        import tzlocal
+
+        resolved = tzlocal.get_localzone_name()
+        if resolved:
+            return resolved
+    except (ImportError, Exception) as e:
+        logger.debug("tzlocal IANA name resolution failed: %s", e)
     # [-----END [020]-----]
+
+    # [030] fall through to canonical UNKNOWN value
+    return "UNKNOWN"
+    # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -425,8 +436,9 @@ def _local_now() -> datetime:
     """Return the current local time as a timezone-aware datetime."""
 
     # [010] derive local time via UTC then astimezone for safety
-    return datetime.now(timezone.utc).astimezone()
+    return datetime.now(UTC).astimezone()
     # [-----END [010]-----]
+
 
 # [-----END [300]-----]
 
@@ -443,14 +455,13 @@ def _parse_iso_utc(value: str) -> datetime:
 
     # [010] validate against strict regex (rejects fractional seconds, etc.)
     if not _ISO_UTC_RE.match(value):
-        raise ValueError(
-            f"Expected strict ISO-8601 UTC 'YYYY-MM-DDTHH:MM:SSZ', got {value!r}"
-        )
+        raise ValueError(f"Expected strict ISO-8601 UTC 'YYYY-MM-DDTHH:MM:SSZ', got {value!r}")
     # [-----END [010]-----]
 
     # [020] parse validated string into UTC-aware datetime
-    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     # [-----END [020]-----]
+
 
 # [-----END [400]-----]
 
@@ -496,6 +507,7 @@ def _try_replay(
     )
     # [-----END [030]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -522,8 +534,7 @@ def _try_rfc3161_tsa(config: LadderConfig) -> MTE | None:
     # [010] warn-and-fall-through when user has configured endpoints
     if config.rfc3161_endpoints:
         logger.warning(
-            "RFC 3161 TSA rung is stubbed in v0.1; falling through. "
-            "Configured endpoints: %s",
+            "RFC 3161 TSA rung is stubbed in v0.1; falling through. Configured endpoints: %s",
             config.rfc3161_endpoints,
         )
     # [-----END [010]-----]
@@ -531,6 +542,7 @@ def _try_rfc3161_tsa(config: LadderConfig) -> MTE | None:
     # [020] always return None until full implementation lands
     return None
     # [-----END [020]-----]
+
 
 # [-----END [200]-----]
 
@@ -560,6 +572,7 @@ def _try_ntp_sync_verified(config: LadderConfig) -> MTE | None:
     )
     # [-----END [020]-----]
 
+
 # [-----END [300]-----]
 
 
@@ -580,7 +593,6 @@ def _query_os_ntp_sync_status() -> bool:
 
     # [020] platform-specific subprocess query, wrapped for failure tolerance
     try:
-
         # [001] Linux/systemd path: timedatectl
         if system == "Linux":
             result = subprocess.run(
@@ -602,10 +614,7 @@ def _query_os_ntp_sync_status() -> bool:
                 timeout=2,
                 check=False,
             )
-            return (
-                result.returncode == 0
-                and "on" in result.stdout.lower().split(":")[-1]
-            )
+            return result.returncode == 0 and "on" in result.stdout.lower().split(":")[-1]
         # [-----END [002]-----]
 
         # [003] Windows path: w32tm /query /status, leap-indicator check
@@ -617,14 +626,10 @@ def _query_os_ntp_sync_status() -> bool:
                 timeout=2,
                 check=False,
             )
-            return (
-                result.returncode == 0
-                and "leap indicator: 0" in result.stdout.lower()
-            )
+            return result.returncode == 0 and "leap indicator: 0" in result.stdout.lower()
         # [-----END [003]-----]
 
     except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as e:
-
         # [004] log subprocess failure and fall through to negative result
         logger.debug("NTP sync-status query failed on %s: %s", system, e)
         return False
@@ -635,6 +640,7 @@ def _query_os_ntp_sync_status() -> bool:
     # [030] unsupported platform — fall through to negative result
     return False
     # [-----END [030]-----]
+
 
 # [-----END [400]-----]
 
@@ -653,7 +659,7 @@ def _try_ntp_direct(config: LadderConfig) -> MTE | None:
 
     # [010] late-import ntplib so its absence only affects this rung
     try:
-        import ntplib
+        import ntplib  # type: ignore[import-untyped]
     except ImportError:
         logger.warning("ntplib not installed; Rung 4 unavailable")
         return None
@@ -662,19 +668,16 @@ def _try_ntp_direct(config: LadderConfig) -> MTE | None:
     # [020] iterate configured NTP servers, returning on first acceptable response
     client = ntplib.NTPClient()
     for server in config.ntp_servers:
-
         # [001] attempt request; skip server on transport/protocol failure
         try:
-            response = client.request(
-                server, version=4, timeout=config.ntp_timeout_seconds
-            )
+            response = client.request(server, version=4, timeout=config.ntp_timeout_seconds)
         except (socket.gaierror, ntplib.NTPException, OSError) as e:
             logger.debug("NTP query to %s failed: %s", server, e)
             continue
         # [-----END [001]-----]
 
         # [002] measure offset and reject if outside tolerance window
-        offset_ms = int(round(response.offset * 1000))
+        offset_ms = round(response.offset * 1000)
         if abs(offset_ms) > config.ntp_tolerance_ms:
             logger.debug(
                 "NTP offset %d ms exceeds tolerance %d ms; falling through",
@@ -700,6 +703,7 @@ def _try_ntp_direct(config: LadderConfig) -> MTE | None:
     return None
     # [-----END [030]-----]
 
+
 # [-----END [500]-----]
 
 
@@ -723,6 +727,7 @@ def _try_local_clock(config: LadderConfig) -> MTE | None:
         confidence=Confidence.LOW,
     )
     # [-----END [010]-----]
+
 
 # [-----END [600]-----]
 
@@ -757,6 +762,7 @@ def _try_manual_entry(*, manual_timestamp: str | None) -> MTE | None:
     )
     # [-----END [030]-----]
 
+
 # [-----END [700]-----]
 
 
@@ -789,7 +795,6 @@ def walk_ladder(
 
     # [020] iterate configured rungs in order, returning first MTE
     for rung_name in config.rung_order:
-
         # [001] skip explicitly disabled rungs with diagnostic record
         if rung_name in config.rung_disabled:
             attempted.append((rung_name, "disabled by configuration"))
@@ -835,6 +840,7 @@ def walk_ladder(
     raise TimestampAcquisitionError(attempted)
     # [-----END [030]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -877,5 +883,6 @@ def _dispatch_rung(
     # [020] unknown rung name — programming error, fail closed
     raise KeyError(f"Unknown rung name: {rung_name!r}")
     # [-----END [020]-----]
+
 
 # [-----END [200]-----]

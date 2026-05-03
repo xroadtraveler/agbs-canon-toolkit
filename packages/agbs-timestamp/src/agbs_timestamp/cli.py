@@ -30,7 +30,6 @@ from typing import Any
 from agbs_timestamp._version import __version__
 from agbs_timestamp.core import acquire
 from agbs_timestamp.sources import (
-    LadderConfig,
     TimestampAcquisitionError,
     load_default_config,
 )
@@ -67,7 +66,8 @@ def _build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     parser.add_argument(
-        "-v", "--verbose",
+        "-v",
+        "--verbose",
         action="store_true",
         help="enable debug-level logging to stderr",
     )
@@ -149,6 +149,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
     # [-----END [060]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -182,6 +183,7 @@ def _cmd_now(args: argparse.Namespace) -> int:
     return 0
     # [-----END [020]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -209,6 +211,7 @@ def _cmd_config_show(args: argparse.Namespace) -> int:
     print(json.dumps(cfg_dict, indent=2))
     return 0
     # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -265,6 +268,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return 0
     # [-----END [060]-----]
 
+
 # [-----END [300]-----]
 
 
@@ -299,9 +303,8 @@ def main(argv: list[str] | None = None) -> int:
     # [030] dispatch to subcommand handler
     if args.command == "now":
         return _cmd_now(args)
-    if args.command == "config":
-        if args.config_command == "show":
-            return _cmd_config_show(args)
+    if args.command == "config" and args.config_command == "show":
+        return _cmd_config_show(args)
     if args.command == "verify":
         return _cmd_verify(args)
     # [-----END [030]-----]
@@ -310,6 +313,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.error(f"unhandled command: {args.command}")
     return 2
     # [-----END [040]-----]
+
 
 # [-----END [100]-----]
 

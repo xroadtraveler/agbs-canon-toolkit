@@ -37,7 +37,10 @@ dependencies = [
     "ntplib>=0.4.0",
     # RFC 3161 TSA client for Rung 2.
     "rfc3161-client>=0.1.0",
-    # TOML parser for configuration files (stdlib in 3.11+, no extra dep needed).
+    # IANA timezone resolution on platforms where ZoneInfo is not the
+    # default tzinfo (notably Windows). Falls back transparently on
+    # platforms where it is not needed.
+    "tzlocal>=5.2",
 ]
 
 [project.optional-dependencies]

@@ -14,7 +14,7 @@ Specification: docs/timestamp-sources_v0.1.0.md
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 # [100] Conditional type-checking import — avoids circular import at runtime
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 # [100] SourceType — enumeration of MAL rung classifications per spec §12.1
 
 
-class SourceType(str, Enum):
+class SourceType(StrEnum):
     """
     Classification of the timestamp source that produced an MTE.
 
@@ -49,13 +49,14 @@ class SourceType(str, Enum):
     MANUAL_ENTRY = "manual_entry"
     # [-----END [010]-----]
 
+
 # [-----END [100]-----]
 
 
 # [200] Confidence — enumeration of confidence labels per spec §12.3
 
 
-class Confidence(str, Enum):
+class Confidence(StrEnum):
     """
     Confidence label assigned to an MTE based on its source rung.
 
@@ -70,6 +71,7 @@ class Confidence(str, Enum):
     MEDIUM = "medium"
     LOW = "low"
     # [-----END [010]-----]
+
 
 # [-----END [200]-----]
 
@@ -146,6 +148,7 @@ class MTE:
 
     # [-----END [040]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -213,5 +216,6 @@ def acquire(
         manual_timestamp=manual_timestamp,
     )
     # [-----END [030]-----]
+
 
 # [-----END [100]-----]

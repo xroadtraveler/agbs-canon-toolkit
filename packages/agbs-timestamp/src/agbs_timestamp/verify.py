@@ -21,16 +21,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from agbs_timestamp.core import MTE, Confidence, SourceType
 
 # [100] Module-level regex patterns for strict format validation
-_LOCAL_TS_RE = re.compile(
-    r"^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT([+-]\d{4})$"
-)
+_LOCAL_TS_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT([+-]\d{4})$")
 _UTC_TS_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$")
 _OFFSET_RE = re.compile(r"^([+-])(\d{2})(\d{2})$")
 # [-----END [100]-----]
@@ -74,6 +72,7 @@ class VerifyResult:
 
     # [-----END [020]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -104,8 +103,12 @@ def _validate_local_format(value: str) -> tuple[bool, str | None]:
     year, month, day, hour, minute, second, _offset = match.groups()
     try:
         datetime(
-            int(year), int(month), int(day),
-            int(hour), int(minute), int(second),
+            int(year),
+            int(month),
+            int(day),
+            int(hour),
+            int(minute),
+            int(second),
         )
     except ValueError as e:
         return False, f"timestamp_local has invalid calendar values: {e}"
@@ -114,6 +117,7 @@ def _validate_local_format(value: str) -> tuple[bool, str | None]:
     # [030] format passes all structural checks
     return True, None
     # [-----END [030]-----]
+
 
 # [-----END [100]-----]
 
@@ -134,8 +138,7 @@ def _validate_utc_format(value: str) -> tuple[bool, str | None]:
     match = _UTC_TS_RE.match(value)
     if not match:
         return False, (
-            f"timestamp_utc does not match required format "
-            f"'YYYY-MM-DDTHH:MM:SSZ': {value!r}"
+            f"timestamp_utc does not match required format 'YYYY-MM-DDTHH:MM:SSZ': {value!r}"
         )
     # [-----END [010]-----]
 
@@ -143,8 +146,12 @@ def _validate_utc_format(value: str) -> tuple[bool, str | None]:
     year, month, day, hour, minute, second = match.groups()
     try:
         datetime(
-            int(year), int(month), int(day),
-            int(hour), int(minute), int(second),
+            int(year),
+            int(month),
+            int(day),
+            int(hour),
+            int(minute),
+            int(second),
         )
     except ValueError as e:
         return False, f"timestamp_utc has invalid calendar values: {e}"
@@ -153,6 +160,7 @@ def _validate_utc_format(value: str) -> tuple[bool, str | None]:
     # [030] format passes all structural checks
     return True, None
     # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -172,23 +180,21 @@ def _validate_offset_format(value: str) -> tuple[bool, str | None]:
     # [010] regex match against strict offset format
     match = _OFFSET_RE.match(value)
     if not match:
-        return False, (
-            f"utc_offset does not match required format '±HHMM': {value!r}"
-        )
+        return False, (f"utc_offset does not match required format '±HHMM': {value!r}")
     # [-----END [010]-----]
 
     # [020] verify hour and minute components are within sane bounds
     _sign, hours, minutes = match.groups()
     if int(hours) > 14 or int(minutes) > 59:
         return False, (
-            f"utc_offset components out of range "
-            f"(hours <= 14, minutes <= 59): {value!r}"
+            f"utc_offset components out of range (hours <= 14, minutes <= 59): {value!r}"
         )
     # [-----END [020]-----]
 
     # [030] format passes all structural checks
     return True, None
     # [-----END [030]-----]
+
 
 # [-----END [300]-----]
 
@@ -256,6 +262,7 @@ def _check_local_utc_consistency(
     return True, None
     # [-----END [050]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -284,14 +291,14 @@ def _check_iana_validity(timezone_iana: str) -> tuple[bool, str | None]:
         ZoneInfo(timezone_iana)
     except ZoneInfoNotFoundError:
         return False, (
-            f"timezone_iana is not a valid IANA name "
-            f"and is not 'UNKNOWN': {timezone_iana!r}"
+            f"timezone_iana is not a valid IANA name and is not 'UNKNOWN': {timezone_iana!r}"
         )
     # [-----END [020]-----]
 
     # [030] name resolved successfully
     return True, None
     # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -335,11 +342,10 @@ def verify(value: MTE | dict[str, Any] | str) -> VerifyResult:
     # [020] unrecognized input type — fail closed with explicit message
     return VerifyResult(
         ok=False,
-        errors=(
-            f"verify() expects MTE, dict, or str; got {type(value).__name__}",
-        ),
+        errors=(f"verify() expects MTE, dict, or str; got {type(value).__name__}",),
     )
     # [-----END [020]-----]
+
 
 # [-----END [100]-----]
 
@@ -395,24 +401,21 @@ def _verify_mte(mte: MTE) -> VerifyResult:
         errors.append(reason)
     elif mte.timezone_iana == "UNKNOWN":
         warnings.append(
-            "timezone_iana is 'UNKNOWN'; provenance is reduced "
-            "(allowed per AGBS §4352)"
+            "timezone_iana is 'UNKNOWN'; provenance is reduced (allowed per AGBS §4352)"
         )
     # [-----END [040]-----]
 
     # [050] enum-membership check on source_type
     if not isinstance(mte.source_type, SourceType):
         errors.append(
-            f"source_type must be a SourceType enum member; "
-            f"got {type(mte.source_type).__name__}"
+            f"source_type must be a SourceType enum member; got {type(mte.source_type).__name__}"
         )
     # [-----END [050]-----]
 
     # [060] enum-membership check on confidence
     if not isinstance(mte.confidence, Confidence):
         errors.append(
-            f"confidence must be a Confidence enum member; "
-            f"got {type(mte.confidence).__name__}"
+            f"confidence must be a Confidence enum member; got {type(mte.confidence).__name__}"
         )
     # [-----END [060]-----]
 
@@ -423,6 +426,7 @@ def _verify_mte(mte: MTE) -> VerifyResult:
         warnings=tuple(warnings),
     )
     # [-----END [070]-----]
+
 
 # [-----END [200]-----]
 
@@ -486,6 +490,7 @@ def _verify_dict(d: dict[str, Any]) -> VerifyResult:
     return _verify_mte(mte)
     # [-----END [040]-----]
 
+
 # [-----END [300]-----]
 
 
@@ -508,9 +513,7 @@ def _verify_utc_string(value: str) -> VerifyResult:
     # [020] additional sanity: ensure it parses to a real datetime
     if ok:
         try:
-            datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(
-                tzinfo=timezone.utc
-            )
+            datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
         except ValueError as e:
             return VerifyResult(
                 ok=False,
@@ -523,5 +526,6 @@ def _verify_utc_string(value: str) -> VerifyResult:
         return VerifyResult(ok=True)
     return VerifyResult(ok=False, errors=(reason,) if reason else ())
     # [-----END [030]-----]
+
 
 # [-----END [400]-----]
