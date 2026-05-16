@@ -52,7 +52,7 @@ class VerifyResult:
         ok:       True if all checks passed.
         errors:   List of failure reasons. Empty when ok=True.
         warnings: Non-fatal observations (e.g., UNKNOWN timezone is allowed
-                  per AGBS §4352 but worth noting).
+                  per AGBS MTE Structure but worth noting).
     """
 
     # [010] verification outcome and accumulated diagnostics
@@ -83,7 +83,7 @@ class VerifyResult:
 
 def _validate_local_format(value: str) -> tuple[bool, str | None]:
     """
-    Validate timestamp_local against the AGBS §4352 (agbs-4352) format.
+    Validate timestamp_local against the AGBS MTE Structure format.
 
     Expected format: "YYYY-MM-DD HH:MM:SS GMT±HHMM"
 
@@ -127,7 +127,7 @@ def _validate_local_format(value: str) -> tuple[bool, str | None]:
 
 def _validate_utc_format(value: str) -> tuple[bool, str | None]:
     """
-    Validate timestamp_utc against the AGBS §4352 (agbs-4352) Zulu format.
+    Validate timestamp_utc against the AGBS MTE Structure Zulu format.
 
     Expected format: "YYYY-MM-DDTHH:MM:SSZ"
 
@@ -166,11 +166,9 @@ def _validate_utc_format(value: str) -> tuple[bool, str | None]:
 
 
 # [300] _validate_offset_format — check utc_offset string format
-
-
 def _validate_offset_format(value: str) -> tuple[bool, str | None]:
     """
-    Validate utc_offset against the AGBS §4352 (agbs-4352) format.
+    Validate utc_offset against the AGBS MTE Structure format.
 
     Expected format: "±HHMM"
 
@@ -201,9 +199,8 @@ def _validate_offset_format(value: str) -> tuple[bool, str | None]:
 
 # [40000] Beacon intent: cross-field consistency checks
 
+
 # [100] _check_local_utc_consistency — verify local + offset == UTC
-
-
 def _check_local_utc_consistency(
     timestamp_local: str,
     timestamp_utc: str,
@@ -214,7 +211,7 @@ def _check_local_utc_consistency(
 
     All three fields are assumed to have already passed format validation.
     This check ensures internal consistency across the three time fields
-    per AGBS §4409 (agbs-4409) Timestamp Alignment Verification.
+    per the AGBS Timestamp Alignment Verification rule.
 
     DST handling note: this check trusts the recorded offset rather than
     re-deriving it from timezone_iana + local wall-clock time. This is
@@ -267,14 +264,12 @@ def _check_local_utc_consistency(
 
 
 # [200] _check_iana_validity — verify IANA timezone name resolves or is UNKNOWN
-
-
 def _check_iana_validity(timezone_iana: str) -> tuple[bool, str | None]:
     """
     Verify that the IANA timezone name is either "UNKNOWN" or resolves
     to a valid ZoneInfo entry on this system.
 
-    Per AGBS §4352 (agbs-4352), "UNKNOWN" is the canonical sentinel
+    Per the AGBS MTE Structure rule, "UNKNOWN" is the canonical sentinel
     when the timezone cannot be determined. Any other value MUST be a
     valid IANA name.
 
@@ -287,9 +282,15 @@ def _check_iana_validity(timezone_iana: str) -> tuple[bool, str | None]:
     # [-----END [010]-----]
 
     # [020] attempt to resolve as a ZoneInfo entry
+    #       Catch ValueError in addition to ZoneInfoNotFoundError: Python's
+    #       ZoneInfo raises ValueError (not ZoneInfoNotFoundError) for inputs
+    #       that fail path normalization, such as the empty string. Without
+    #       this widened except, malformed inputs would crash the verifier
+    #       instead of returning a clean failure result, violating the
+    #       AGBS Fail-Closed Rule
     try:
         ZoneInfo(timezone_iana)
-    except ZoneInfoNotFoundError:
+    except (ZoneInfoNotFoundError, ValueError):
         return False, (
             f"timezone_iana is not a valid IANA name and is not 'UNKNOWN': {timezone_iana!r}"
         )
@@ -305,9 +306,8 @@ def _check_iana_validity(timezone_iana: str) -> tuple[bool, str | None]:
 
 # [50000] Beacon intent: public verify() entry point
 
+
 # [100] verify — top-level verification dispatch
-
-
 def verify(value: MTE | dict[str, Any] | str) -> VerifyResult:
     """
     Verify a timestamp value or Mint Time Envelope.
@@ -351,8 +351,6 @@ def verify(value: MTE | dict[str, Any] | str) -> VerifyResult:
 
 
 # [200] _verify_mte — full verification of an MTE instance
-
-
 def _verify_mte(mte: MTE) -> VerifyResult:
     """
     Run the complete verification suite against an MTE instance.
@@ -361,7 +359,7 @@ def _verify_mte(mte: MTE) -> VerifyResult:
       1. timestamp_local format validity
       2. timestamp_utc format validity
       3. utc_offset format validity
-      4. local + offset == UTC consistency (AGBS §4409 / agbs-4409)
+      4. local + offset == UTC consistency (AGBS Timestamp Alignment Verification)
       5. timezone_iana resolves or is UNKNOWN
       6. source_type is a recognized enum value
       7. confidence is a recognized enum value
@@ -401,7 +399,7 @@ def _verify_mte(mte: MTE) -> VerifyResult:
         errors.append(reason)
     elif mte.timezone_iana == "UNKNOWN":
         warnings.append(
-            "timezone_iana is 'UNKNOWN'; provenance is reduced (allowed per AGBS §4352)"
+            "timezone_iana is 'UNKNOWN'; provenance is reduced (allowed per AGBS MTE Structure)"
         )
     # [-----END [040]-----]
 
@@ -432,8 +430,6 @@ def _verify_mte(mte: MTE) -> VerifyResult:
 
 
 # [300] _verify_dict — verification of a dict-shaped MTE (e.g., from manifest)
-
-
 def _verify_dict(d: dict[str, Any]) -> VerifyResult:
     """
     Verify a dict-shaped MTE by reconstructing an MTE instance and
@@ -444,7 +440,7 @@ def _verify_dict(d: dict[str, Any]) -> VerifyResult:
     full verification runs.
     """
 
-    # [010] required keys per AGBS §4352 (agbs-4352) MTE structure
+    # [010] required keys per the AGBS MTE Structure rule
     required_keys = (
         "timestamp_local",
         "timestamp_utc",
@@ -510,7 +506,16 @@ def _verify_utc_string(value: str) -> VerifyResult:
     ok, reason = _validate_utc_format(value)
     # [-----END [010]-----]
 
-    # [020] additional sanity: ensure it parses to a real datetime
+    # [020] defense-in-depth: re-parse as datetime in case _validate_utc_format's
+    #       bounds checks ever diverge from datetime() constructor semantics
+    #       (locale changes, stdlib behavior shifts, future regex relaxation).
+    #       This block SHOULD be unreachable: _validate_utc_format already runs
+    #       both a strict regex match AND a datetime() construction check, which
+    #       together cover everything strptime would reject. If this except ever
+    #       fires in production, it indicates validator/parser drift and is a
+    #       signal worth investigating — not a routine error path.
+    #       Per the AGBS SCP rule on explained intent, retained as a canary
+    #       rather than removed.
     if ok:
         try:
             datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
