@@ -45,6 +45,7 @@ _ISO_UTC_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})Z$")
 
 # [20000] Beacon intent: error types
 
+
 # [100] TimestampAcquisitionError — raised when all rungs fail
 class TimestampAcquisitionError(RuntimeError):
     """
@@ -94,10 +95,12 @@ class TimestampAcquisitionError(RuntimeError):
 
     # [-----END [010]-----]
 
+
 # [-----END [100]-----]
 
 
 # [30000] Beacon intent: configuration types and loader
+
 
 # [100] LadderConfig dataclass
 @dataclass(frozen=True, slots=True)
@@ -128,10 +131,12 @@ class LadderConfig:
     ntp_timeout_seconds: int = 5
     privacy_host_token: str = "local"
 
+
 # [-----END [100]-----]
 
 
 # [200] _config_path — resolve the platform-appropriate config file location
+
 
 def _config_path() -> Path:
     """
@@ -176,10 +181,12 @@ def _config_path() -> Path:
     return base / "agbs-toolkit" / "timestamp.toml"
     # [-----END [030]-----]
 
+
 # [-----END [200]-----]
 
 
 # [300] _apply_env_overrides — merge AGBS_TIMESTAMP_* env vars into config dict
+
 
 def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     """
@@ -218,10 +225,12 @@ def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     return cfg_dict
     # [-----END [020]-----]
 
+
 # [-----END [300]-----]
 
 
 # [400] _coerce_env_value — string-to-typed-value coercion for env overrides
+
 
 def _coerce_env_value(val: str) -> Any:
     """
@@ -254,10 +263,12 @@ def _coerce_env_value(val: str) -> Any:
     return val
     # [-----END [040]-----]
 
+
 # [-----END [400]-----]
 
 
 # [500] load_default_config — top-level config loader entry point
+
 
 def load_default_config() -> LadderConfig:
     """
@@ -268,7 +279,7 @@ def load_default_config() -> LadderConfig:
     that was checked.
     """
     # [FSDC] public config loader for the timestamp CLI and library entry points;
-    #        qualifying trigger #1 (persistent I/O — reads TOML config from disk)
+    #        qualifying reason: persistent I/O (reads TOML config from disk)
     # [PRE] no in-process state assumed; safe to call at any time
     # [POST] returns a fully-constructed LadderConfig; missing config file is
     #        treated as "use defaults", not as an error
@@ -317,10 +328,12 @@ def load_default_config() -> LadderConfig:
     )
     # [-----END [050]-----]
 
+
 # [-----END [500]-----]
 
 
 # [40000] Beacon intent: helpers
+
 
 # [100] _build_mte_from_datetime — single point of MTE construction
 def _build_mte_from_datetime(
@@ -380,6 +393,7 @@ def _build_mte_from_datetime(
     )
     # [-----END [060]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -418,6 +432,7 @@ def _resolve_iana_name(dt: datetime) -> str:
     return "UNKNOWN"
     # [-----END [030]-----]
 
+
 # [-----END [200]-----]
 
 
@@ -428,6 +443,7 @@ def _local_now() -> datetime:
     # [010] derive local time via UTC then astimezone for safety
     return datetime.now(UTC).astimezone()
     # [-----END [010]-----]
+
 
 # [-----END [300]-----]
 
@@ -449,10 +465,12 @@ def _parse_iso_utc(value: str) -> datetime:
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     # [-----END [020]-----]
 
+
 # [-----END [400]-----]
 
 
 # [50000] Beacon intent: rung implementations
+
 
 # [100] _try_replay — Rung 1 implementation
 def _try_replay(
@@ -491,6 +509,7 @@ def _try_replay(
     )
     # [-----END [030]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -524,6 +543,7 @@ def _try_rfc3161_tsa(config: LadderConfig) -> MTE | None:
     return None
     # [-----END [020]-----]
 
+
 # [-----END [200]-----]
 
 
@@ -549,6 +569,7 @@ def _try_ntp_sync_verified(config: LadderConfig) -> MTE | None:
         confidence=Confidence.MEDIUM,
     )
     # [-----END [020]-----]
+
 
 # [-----END [300]-----]
 
@@ -616,6 +637,7 @@ def _query_os_ntp_sync_status() -> bool:
     return False
     # [-----END [030]-----]
 
+
 # [-----END [400]-----]
 
 
@@ -675,6 +697,7 @@ def _try_ntp_direct(config: LadderConfig) -> MTE | None:
     return None
     # [-----END [030]-----]
 
+
 # [-----END [500]-----]
 
 
@@ -696,6 +719,7 @@ def _try_local_clock(config: LadderConfig) -> MTE | None:
         confidence=Confidence.LOW,
     )
     # [-----END [010]-----]
+
 
 # [-----END [600]-----]
 
@@ -728,10 +752,12 @@ def _try_manual_entry(*, manual_timestamp: str | None) -> MTE | None:
     )
     # [-----END [030]-----]
 
+
 # [-----END [700]-----]
 
 
 # [60000] Beacon intent: ladder walker
+
 
 # [100] walk_ladder — orchestrate rung attempts in configured order
 def walk_ladder(
@@ -751,13 +777,12 @@ def walk_ladder(
     Per AGBS §4355 (agbs-4355): the returned MTE is latched. Callers MUST
     NOT re-invoke walk_ladder during a single canonization event.
     """
-    # [FSDC] public MAL orchestrator; qualifying trigger #4 (non-trivial error
-    #        semantics — fail-closed per AGBS §4404 / agbs-4404 when all rungs fail)
+    # [FSDC] public MAL orchestrator; qualifying reason: non-trivial error
+    #        semantics (fail-closed per AGBS Fail-Closed Rule when all rungs fail)
     # [PRE] config.rung_order lists rung names known to _dispatch_rung; unknown
     #        rung names surface as KeyError from dispatch
-    # [POST] returns the first MTE latched from a successful rung; latching
-    #        discipline per AGBS §4355 (agbs-4355) forbids re-invocation within
-    #        one canonization event
+    # [POST] returns the first MTE latched from a successful rung; AGBS Latching
+    #        Discipline forbids re-invocation within one canonization event
     # [SIDE] may invoke subprocess (NTP sync-status detection), network (NTP
     #        direct-query, future TSA), and filesystem I/O via individual rungs;
     #        logs rung-level failures at DEBUG and unexpected exceptions with
@@ -817,6 +842,7 @@ def walk_ladder(
     raise TimestampAcquisitionError(attempted)
     # [-----END [030]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -857,5 +883,6 @@ def _dispatch_rung(
     # [020] unknown rung name — programming error, fail closed
     raise KeyError(f"Unknown rung name: {rung_name!r}")
     # [-----END [020]-----]
+
 
 # [-----END [200]-----]

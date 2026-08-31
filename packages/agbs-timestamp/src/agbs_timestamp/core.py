@@ -49,10 +49,12 @@ class SourceType(StrEnum):
     MANUAL_ENTRY = "manual_entry"
     # [-----END [010]-----]
 
+
 # [-----END [100]-----]
 
 
 # [200] Confidence — enumeration of confidence labels per spec §12.3
+
 
 class Confidence(StrEnum):
     """
@@ -77,6 +79,7 @@ class Confidence(StrEnum):
 # [30000] Beacon intent: Mint Time Envelope data type
 
 # [100] MTE dataclass — the canonical timestamp record
+
 
 @dataclass(frozen=True, slots=True)
 class MTE:
@@ -146,10 +149,12 @@ class MTE:
 
     # [-----END [040]-----]
 
+
 # [-----END [100]-----]
 
 
 # [40000] Beacon intent: acquire() orchestrator
+
 
 # [100] acquire — public entry point for the Mint Authority Ladder
 def acquire(
@@ -194,12 +199,12 @@ def acquire(
             ...     replay_provenance="from_manifest:doc.md.manifest.json",
             ... )
     """
-    # [FSDC] public toolkit entry point for MTE acquisition; qualifying trigger #4
-    #        (non-trivial error semantics: fail-closed per AGBS §4404 / agbs-4404)
+    # [FSDC] public toolkit entry point for MTE acquisition; qualifying reason:
+    #        non-trivial error semantics (fail-closed per AGBS Fail-Closed Rule)
     # [PRE] replay_timestamp and replay_provenance are either both set or both None;
     #       replay_timestamp when present is a strict ISO-8601 UTC string
     # [POST] returns a frozen MTE from the first rung that succeeds; MTE is latched
-    #        per AGBS §4355 (agbs-4355) and MUST NOT be re-acquired within one
+    #        per AGBS Latching Discipline and MUST NOT be re-acquired within one
     #        canonization event
     # [SIDE] may invoke subprocess, network, and filesystem I/O via underlying rungs
     # [ERR] raises TimestampAcquisitionError when every configured rung fails; does

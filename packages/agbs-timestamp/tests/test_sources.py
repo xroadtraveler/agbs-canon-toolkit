@@ -29,8 +29,6 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from freezegun import freeze_time
-
 from agbs_timestamp.core import MTE, Confidence, SourceType
 from agbs_timestamp.sources import (
     LadderConfig,
@@ -53,7 +51,7 @@ from agbs_timestamp.sources import (
     load_default_config,
     walk_ladder,
 )
-
+from freezegun import freeze_time
 
 # [20000] Beacon intent: fixtures
 
@@ -154,9 +152,7 @@ class TestLadderConfig:
         # [002] mutation MUST raise (frozen=True dataclass)
         with pytest.raises((AttributeError, Exception)) as exc_info:
             cfg.ntp_tolerance_ms = 999  # type: ignore[misc]
-        assert "frozen" in str(exc_info.value).lower() or isinstance(
-            exc_info.value, AttributeError
-        )
+        assert "frozen" in str(exc_info.value).lower() or isinstance(exc_info.value, AttributeError)
         # [-----END [002]-----]
 
     # [-----END [030]-----]
@@ -190,9 +186,7 @@ class TestConfigPath:
 
     # [020] test_linux_xdg_path — uses XDG_CONFIG_HOME when set
 
-    def test_linux_xdg_path(
-        self, monkeypatch: pytest.MonkeyPatch, clean_env: None
-    ) -> None:
+    def test_linux_xdg_path(self, monkeypatch: pytest.MonkeyPatch, clean_env: None) -> None:
         """Linux path MUST honor XDG_CONFIG_HOME when present."""
 
         # [001] mock platform.system and set XDG var
@@ -208,17 +202,13 @@ class TestConfigPath:
 
     # [030] test_linux_xdg_fallback — falls back to ~/.config when XDG unset
 
-    def test_linux_xdg_fallback(
-        self, monkeypatch: pytest.MonkeyPatch, clean_env: None
-    ) -> None:
+    def test_linux_xdg_fallback(self, monkeypatch: pytest.MonkeyPatch, clean_env: None) -> None:
         """Linux path MUST fall back to ~/.config when XDG_CONFIG_HOME is unset."""
 
         # [001] mock platform and unset XDG
         monkeypatch.setattr("agbs_timestamp.sources.platform.system", lambda: "Linux")
         monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-        monkeypatch.setattr(
-            "agbs_timestamp.sources.Path.home", lambda: Path("/home/test")
-        )
+        monkeypatch.setattr("agbs_timestamp.sources.Path.home", lambda: Path("/home/test"))
         # [-----END [001]-----]
 
         # [002] verify fallback path
@@ -234,15 +224,11 @@ class TestConfigPath:
 
         # [001] mock platform and home
         monkeypatch.setattr("agbs_timestamp.sources.platform.system", lambda: "Darwin")
-        monkeypatch.setattr(
-            "agbs_timestamp.sources.Path.home", lambda: Path("/Users/test")
-        )
+        monkeypatch.setattr("agbs_timestamp.sources.Path.home", lambda: Path("/Users/test"))
         # [-----END [001]-----]
 
         # [002] verify resolved path
-        expected = Path(
-            "/Users/test/Library/Application Support/agbs-toolkit/timestamp.toml"
-        )
+        expected = Path("/Users/test/Library/Application Support/agbs-toolkit/timestamp.toml")
         assert _config_path() == expected
         # [-----END [002]-----]
 
@@ -250,9 +236,7 @@ class TestConfigPath:
 
     # [050] test_windows_appdata — honors APPDATA env var
 
-    def test_windows_appdata(
-        self, monkeypatch: pytest.MonkeyPatch, clean_env: None
-    ) -> None:
+    def test_windows_appdata(self, monkeypatch: pytest.MonkeyPatch, clean_env: None) -> None:
         """Windows path MUST honor APPDATA when present."""
 
         # [001] mock platform and set APPDATA
@@ -277,9 +261,7 @@ class TestConfigPath:
         # [001] mock platform, unset APPDATA, mock home
         monkeypatch.setattr("agbs_timestamp.sources.platform.system", lambda: "Windows")
         monkeypatch.delenv("APPDATA", raising=False)
-        monkeypatch.setattr(
-            "agbs_timestamp.sources.Path.home", lambda: Path("C:/Users/test")
-        )
+        monkeypatch.setattr("agbs_timestamp.sources.Path.home", lambda: Path("C:/Users/test"))
         # [-----END [001]-----]
 
         # [002] verify resolved path
@@ -374,9 +356,7 @@ class TestApplyEnvOverrides:
 
     # [010] test_known_section — vars matching known sections are merged
 
-    def test_known_section(
-        self, monkeypatch: pytest.MonkeyPatch, clean_env: None
-    ) -> None:
+    def test_known_section(self, monkeypatch: pytest.MonkeyPatch, clean_env: None) -> None:
         """AGBS_TIMESTAMP_NTP_TOLERANCE_MS MUST land in cfg['ntp']['tolerance_ms']."""
 
         # [001] set env var
@@ -428,15 +408,11 @@ class TestApplyEnvOverrides:
 
     # [040] test_multiple_sections — vars distribute across known sections
 
-    def test_multiple_sections(
-        self, monkeypatch: pytest.MonkeyPatch, clean_env: None
-    ) -> None:
+    def test_multiple_sections(self, monkeypatch: pytest.MonkeyPatch, clean_env: None) -> None:
         """Multiple env vars MUST distribute across their respective sections."""
 
         # [001] set vars across three sections
-        monkeypatch.setenv(
-            "AGBS_TIMESTAMP_MAL_DISABLED", "rfc3161_tsa,ntp_direct_verified"
-        )
+        monkeypatch.setenv("AGBS_TIMESTAMP_MAL_DISABLED", "rfc3161_tsa,ntp_direct_verified")
         monkeypatch.setenv("AGBS_TIMESTAMP_RFC3161_TIMEOUT_SECONDS", "20")
         monkeypatch.setenv("AGBS_TIMESTAMP_PRIVACY_HOST_TOKEN", "ci-runner")
         # [-----END [001]-----]
@@ -1011,9 +987,7 @@ class TestRungRFC3161:
 
     # [020] test_warning_when_endpoints_configured — user intent surfaced as WARNING
 
-    def test_warning_when_endpoints_configured(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    def test_warning_when_endpoints_configured(self, caplog: pytest.LogCaptureFixture) -> None:
         """Configured endpoints MUST emit a WARNING log entry while stubbed."""
 
         # [001] config with endpoints
@@ -1052,9 +1026,7 @@ class TestRungNtpSyncVerified:
         """OS reporting synchronized MUST yield medium-confidence MTE."""
 
         # [001] stub OS sync query to return True
-        monkeypatch.setattr(
-            "agbs_timestamp.sources._query_os_ntp_sync_status", lambda: True
-        )
+        monkeypatch.setattr("agbs_timestamp.sources._query_os_ntp_sync_status", lambda: True)
         # [-----END [001]-----]
 
         # [002] invoke under freeze for deterministic timestamp
@@ -1081,9 +1053,7 @@ class TestRungNtpSyncVerified:
         """OS reporting unsynchronized MUST return None."""
 
         # [001] stub OS sync query to return False
-        monkeypatch.setattr(
-            "agbs_timestamp.sources._query_os_ntp_sync_status", lambda: False
-        )
+        monkeypatch.setattr("agbs_timestamp.sources._query_os_ntp_sync_status", lambda: False)
         # [-----END [001]-----]
 
         # [002] verify None
@@ -1133,9 +1103,7 @@ class TestQueryOSNtpSyncStatus:
         monkeypatch.setattr("agbs_timestamp.sources.platform.system", lambda: "Linux")
 
         def _fake_run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
-            return subprocess.CompletedProcess(
-                args=args[0], returncode=0, stdout="no\n", stderr=""
-            )
+            return subprocess.CompletedProcess(args=args[0], returncode=0, stdout="no\n", stderr="")
 
         monkeypatch.setattr("agbs_timestamp.sources.subprocess.run", _fake_run)
         # [-----END [001]-----]
@@ -1206,6 +1174,10 @@ class TestQueryOSNtpSyncStatus:
     # When the parser is fixed (suggested: token match or "on" suffix check),
     # remove the xfail marker. Tracked separately from the test-suite work.
 
+    @pytest.mark.skipif(
+        sys.platform != "darwin",
+        reason="macOS Darwin parser test — cannot exercise on non-macOS platforms",
+    )
     @pytest.mark.xfail(
         reason="sources.py Darwin parser: 'on' substring matches inside 'off'",
         strict=True,
@@ -1417,9 +1389,7 @@ class TestRungNtpDirect:
 
     # [030] test_offset_outside_tolerance_returns_none — strict tolerance enforcement
 
-    def test_offset_outside_tolerance_returns_none(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_offset_outside_tolerance_returns_none(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Offset outside tolerance MUST cause fall-through to None."""
 
         # [001] inject fake ntplib with out-of-tolerance offset (500 ms)
@@ -1482,9 +1452,7 @@ class TestRungNtpDirect:
 
     # [050] test_first_server_fails_second_succeeds — multi-server fallback
 
-    def test_first_server_fails_second_succeeds(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_first_server_fails_second_succeeds(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """First server failing MUST not prevent second server from being tried."""
 
         # [001] inject fake client that raises on first server, succeeds on second
@@ -1758,9 +1726,7 @@ class TestWalkLadder:
 
     # [060] test_unexpected_exception_recorded — broad except contract
 
-    def test_unexpected_exception_recorded(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_unexpected_exception_recorded(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Unexpected rung exception MUST be caught and recorded, not propagated."""
 
         # [001] monkeypatch _dispatch_rung to raise RuntimeError on first call
