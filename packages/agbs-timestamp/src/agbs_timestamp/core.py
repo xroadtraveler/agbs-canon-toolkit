@@ -49,12 +49,10 @@ class SourceType(StrEnum):
     MANUAL_ENTRY = "manual_entry"
     # [-----END [010]-----]
 
-
 # [-----END [100]-----]
 
 
 # [200] Confidence — enumeration of confidence labels per spec §12.3
-
 
 class Confidence(StrEnum):
     """
@@ -79,7 +77,6 @@ class Confidence(StrEnum):
 # [30000] Beacon intent: Mint Time Envelope data type
 
 # [100] MTE dataclass — the canonical timestamp record
-
 
 @dataclass(frozen=True, slots=True)
 class MTE:
@@ -124,7 +121,6 @@ class MTE:
     # [-----END [030]-----]
 
     # [040] to_dict — serialize for manifest construction
-
     def to_dict(self) -> dict[str, Any]:
         """
         Return a JSON-serializable dictionary representation.
@@ -132,6 +128,8 @@ class MTE:
         Enum members are converted to their string values so the result
         round-trips through json.dumps without a custom encoder.
         """
+        # [SCOPE] converts the MTE to a JSON-safe dict; enum members stringified
+        # [OUT-OF-SCOPE] filesystem access, mutation of self, network calls
 
         # [001] convert dataclass to dict via stdlib helper
         d = asdict(self)
@@ -148,15 +146,12 @@ class MTE:
 
     # [-----END [040]-----]
 
-
 # [-----END [100]-----]
 
 
 # [40000] Beacon intent: acquire() orchestrator
 
 # [100] acquire — public entry point for the Mint Authority Ladder
-
-
 def acquire(
     *,
     replay_timestamp: str | None = None,
@@ -199,6 +194,17 @@ def acquire(
             ...     replay_provenance="from_manifest:doc.md.manifest.json",
             ... )
     """
+    # [FSDC] public toolkit entry point for MTE acquisition; qualifying trigger #4
+    #        (non-trivial error semantics: fail-closed per AGBS §4404 / agbs-4404)
+    # [PRE] replay_timestamp and replay_provenance are either both set or both None;
+    #       replay_timestamp when present is a strict ISO-8601 UTC string
+    # [POST] returns a frozen MTE from the first rung that succeeds; MTE is latched
+    #        per AGBS §4355 (agbs-4355) and MUST NOT be re-acquired within one
+    #        canonization event
+    # [SIDE] may invoke subprocess, network, and filesystem I/O via underlying rungs
+    # [ERR] raises TimestampAcquisitionError when every configured rung fails; does
+    #       NOT swallow rung-internal exceptions silently — they are recorded in the
+    #       error's attempted list
 
     # [010] late-import sources to avoid circular import at module load
     from agbs_timestamp.sources import load_default_config, walk_ladder
