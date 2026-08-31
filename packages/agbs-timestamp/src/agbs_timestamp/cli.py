@@ -42,6 +42,7 @@ logger = logging.getLogger("agbs_timestamp")
 
 # [20000] Beacon intent: argument parser construction
 
+
 # [100] _build_parser — assemble the argparse tree
 def _build_parser() -> argparse.ArgumentParser:
     """
@@ -147,10 +148,12 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
     # [-----END [060]-----]
 
+
 # [-----END [100]-----]
 
 
 # [30000] Beacon intent: subcommand handlers
+
 
 # [100] _cmd_now — handle the `now` subcommand
 def _cmd_now(args: argparse.Namespace) -> int:
@@ -182,6 +185,7 @@ def _cmd_now(args: argparse.Namespace) -> int:
     return 0
     # [-----END [020]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -211,6 +215,7 @@ def _cmd_config_show(args: argparse.Namespace) -> int:
     print(json.dumps(cfg_dict, indent=2))
     return 0
     # [-----END [030]-----]
+
 
 # [-----END [200]-----]
 
@@ -269,10 +274,12 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return 0
     # [-----END [060]-----]
 
+
 # [-----END [300]-----]
 
 
 # [40000] Beacon intent: main entry point
+
 
 # [100] main — process argv, configure logging, dispatch subcommand
 def main(argv: list[str] | None = None) -> int:
@@ -327,6 +334,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.error(f"unhandled command: {args.command}")
     return 2
     # [-----END [040]-----]
+
 
 # [-----END [100]-----]
 

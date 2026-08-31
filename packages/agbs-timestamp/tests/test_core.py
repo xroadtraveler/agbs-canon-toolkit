@@ -14,11 +14,9 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from freezegun import freeze_time
-
 from agbs_timestamp.core import MTE, Confidence, SourceType, acquire
 from agbs_timestamp.sources import LadderConfig, TimestampAcquisitionError
-
+from freezegun import freeze_time
 
 # [20000] Beacon intent: fixtures
 
@@ -231,9 +229,7 @@ class TestMTE:
         # [002] mutation MUST raise FrozenInstanceError or AttributeError
         with pytest.raises((AttributeError, Exception)) as exc_info:
             mte.timestamp_utc = "2026-01-01T00:00:00Z"  # type: ignore[misc]
-        assert "frozen" in str(exc_info.value).lower() or isinstance(
-            exc_info.value, AttributeError
-        )
+        assert "frozen" in str(exc_info.value).lower() or isinstance(exc_info.value, AttributeError)
         # [-----END [002]-----]
 
     # [-----END [020]-----]
@@ -315,9 +311,7 @@ class TestAcquireReplay:
 
     # [020] test_replay_without_provenance_falls_through — provenance required
 
-    def test_replay_without_provenance_falls_through(
-        self, minimal_config: LadderConfig
-    ) -> None:
+    def test_replay_without_provenance_falls_through(self, minimal_config: LadderConfig) -> None:
         """Replay without provenance MUST NOT activate Rung 1."""
 
         # [001] supply timestamp but no provenance; with no manual fallback,
@@ -333,9 +327,7 @@ class TestAcquireReplay:
 
     # [030] test_replay_falls_through_to_manual
 
-    def test_replay_falls_through_to_manual(
-        self, minimal_config: LadderConfig
-    ) -> None:
+    def test_replay_falls_through_to_manual(self, minimal_config: LadderConfig) -> None:
         """When replay is incomplete and manual is supplied, Rung 6 wins."""
 
         # [001] supply manual but no replay provenance; manual_entry MUST activate
@@ -367,9 +359,7 @@ class TestAcquireLocalClock:
     # [010] test_local_clock_under_freeze — frozen time produces deterministic output
 
     @freeze_time("2026-05-03T19:00:00Z")
-    def test_local_clock_under_freeze(
-        self, local_only_config: LadderConfig
-    ) -> None:
+    def test_local_clock_under_freeze(self, local_only_config: LadderConfig) -> None:
         """Local clock rung MUST produce a deterministic MTE under freeze_time."""
 
         # [001] invoke acquire under frozen time
@@ -423,9 +413,7 @@ class TestAcquireErrors:
 
     # [020] test_malformed_replay_timestamp — bad input fails through cleanly
 
-    def test_malformed_replay_timestamp(
-        self, minimal_config: LadderConfig
-    ) -> None:
+    def test_malformed_replay_timestamp(self, minimal_config: LadderConfig) -> None:
         """Malformed replay_timestamp MUST cause Rung 1 to fail (not crash)."""
 
         # [001] supply provenance + invalid timestamp; expect fail-closed

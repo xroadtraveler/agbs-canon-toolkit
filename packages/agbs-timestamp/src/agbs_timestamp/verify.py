@@ -36,6 +36,7 @@ _OFFSET_RE = re.compile(r"^([+-])(\d{2})(\d{2})$")
 
 # [20000] Beacon intent: result types
 
+
 # [100] VerifyResult — structured outcome of a verification call
 @dataclass(frozen=True, slots=True)
 class VerifyResult:
@@ -70,10 +71,12 @@ class VerifyResult:
 
     # [-----END [020]-----]
 
+
 # [-----END [100]-----]
 
 
 # [30000] Beacon intent: format-level validators
+
 
 # [100] _validate_local_format — check timestamp_local string format
 def _validate_local_format(value: str) -> tuple[bool, str | None]:
@@ -112,6 +115,7 @@ def _validate_local_format(value: str) -> tuple[bool, str | None]:
     # [030] format passes all structural checks
     return True, None
     # [-----END [030]-----]
+
 
 # [-----END [100]-----]
 
@@ -153,6 +157,7 @@ def _validate_utc_format(value: str) -> tuple[bool, str | None]:
     return True, None
     # [-----END [030]-----]
 
+
 # [-----END [200]-----]
 
 
@@ -184,10 +189,12 @@ def _validate_offset_format(value: str) -> tuple[bool, str | None]:
     return True, None
     # [-----END [030]-----]
 
+
 # [-----END [300]-----]
 
 
 # [40000] Beacon intent: cross-field consistency checks
+
 
 # [100] _check_local_utc_consistency — verify local + offset == UTC
 def _check_local_utc_consistency(
@@ -248,6 +255,7 @@ def _check_local_utc_consistency(
     return True, None
     # [-----END [050]-----]
 
+
 # [-----END [100]-----]
 
 
@@ -288,10 +296,12 @@ def _check_iana_validity(timezone_iana: str) -> tuple[bool, str | None]:
     return True, None
     # [-----END [030]-----]
 
+
 # [-----END [200]-----]
 
 
 # [50000] Beacon intent: public verify() entry point
+
 
 # [100] verify — top-level verification dispatch
 def verify(value: MTE | dict[str, Any] | str) -> VerifyResult:
@@ -335,6 +345,7 @@ def verify(value: MTE | dict[str, Any] | str) -> VerifyResult:
         errors=(f"verify() expects MTE, dict, or str; got {type(value).__name__}",),
     )
     # [-----END [020]-----]
+
 
 # [-----END [100]-----]
 
@@ -414,6 +425,7 @@ def _verify_mte(mte: MTE) -> VerifyResult:
     )
     # [-----END [070]-----]
 
+
 # [-----END [200]-----]
 
 
@@ -474,6 +486,7 @@ def _verify_dict(d: dict[str, Any]) -> VerifyResult:
     return _verify_mte(mte)
     # [-----END [040]-----]
 
+
 # [-----END [300]-----]
 
 
@@ -516,5 +529,6 @@ def _verify_utc_string(value: str) -> VerifyResult:
         return VerifyResult(ok=True)
     return VerifyResult(ok=False, errors=(reason,) if reason else ())
     # [-----END [030]-----]
+
 
 # [-----END [400]-----]
