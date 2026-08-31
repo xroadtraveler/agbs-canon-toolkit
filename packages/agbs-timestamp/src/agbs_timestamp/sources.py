@@ -46,8 +46,6 @@ _ISO_UTC_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})Z$")
 # [20000] Beacon intent: error types
 
 # [100] TimestampAcquisitionError — raised when all rungs fail
-
-
 class TimestampAcquisitionError(RuntimeError):
     """
     Raised when no configured rung successfully produces an MTE.
@@ -62,8 +60,10 @@ class TimestampAcquisitionError(RuntimeError):
     """
 
     # [010] __init__ — construct error with attempted-rung diagnostic list
-
     def __init__(self, attempted: list[tuple[str, str]]) -> None:
+        # [SCOPE] initializes exception instance with attempted-rung diagnostic list;
+        #         constructs human-readable multi-line message from that list
+        # [OUT-OF-SCOPE] logging, retry, network calls, filesystem acces
 
         # [001] capture diagnostic list as attribute
         self.attempted = attempted
@@ -94,15 +94,12 @@ class TimestampAcquisitionError(RuntimeError):
 
     # [-----END [010]-----]
 
-
 # [-----END [100]-----]
 
 
 # [30000] Beacon intent: configuration types and loader
 
 # [100] LadderConfig dataclass
-
-
 @dataclass(frozen=True, slots=True)
 class LadderConfig:
     """
@@ -131,12 +128,10 @@ class LadderConfig:
     ntp_timeout_seconds: int = 5
     privacy_host_token: str = "local"
 
-
 # [-----END [100]-----]
 
 
 # [200] _config_path — resolve the platform-appropriate config file location
-
 
 def _config_path() -> Path:
     """
@@ -181,12 +176,10 @@ def _config_path() -> Path:
     return base / "agbs-toolkit" / "timestamp.toml"
     # [-----END [030]-----]
 
-
 # [-----END [200]-----]
 
 
 # [300] _apply_env_overrides — merge AGBS_TIMESTAMP_* env vars into config dict
-
 
 def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     """
@@ -225,12 +218,10 @@ def _apply_env_overrides(cfg_dict: dict[str, Any]) -> dict[str, Any]:
     return cfg_dict
     # [-----END [020]-----]
 
-
 # [-----END [300]-----]
 
 
 # [400] _coerce_env_value — string-to-typed-value coercion for env overrides
-
 
 def _coerce_env_value(val: str) -> Any:
     """
@@ -263,12 +254,10 @@ def _coerce_env_value(val: str) -> Any:
     return val
     # [-----END [040]-----]
 
-
 # [-----END [400]-----]
 
 
 # [500] load_default_config — top-level config loader entry point
-
 
 def load_default_config() -> LadderConfig:
     """
@@ -278,6 +267,16 @@ def load_default_config() -> LadderConfig:
     Logs at INFO level when defaults are used so users can see the path
     that was checked.
     """
+    # [FSDC] public config loader for the timestamp CLI and library entry points;
+    #        qualifying trigger #1 (persistent I/O — reads TOML config from disk)
+    # [PRE] no in-process state assumed; safe to call at any time
+    # [POST] returns a fully-constructed LadderConfig; missing config file is
+    #        treated as "use defaults", not as an error
+    # [SIDE] reads at most one file from disk (path resolved per spec §13); reads
+    #        AGBS_TIMESTAMP_* environment variables for overrides; logs the resolved
+    #        path at INFO when defaults are used, DEBUG when a file was found
+    # [ERR] does NOT raise on missing config file; tomllib parse errors and OSError
+    #        propagate unchanged (fail-loud on malformed config)
 
     # [010] resolve config path
     path = _config_path()
@@ -318,15 +317,12 @@ def load_default_config() -> LadderConfig:
     )
     # [-----END [050]-----]
 
-
 # [-----END [500]-----]
 
 
 # [40000] Beacon intent: helpers
 
 # [100] _build_mte_from_datetime — single point of MTE construction
-
-
 def _build_mte_from_datetime(
     dt_local: datetime,
     *,
@@ -384,13 +380,10 @@ def _build_mte_from_datetime(
     )
     # [-----END [060]-----]
 
-
 # [-----END [100]-----]
 
 
 # [200] _resolve_iana_name — best-effort IANA timezone name extraction
-
-
 def _resolve_iana_name(dt: datetime) -> str:
     """
     Best-effort extraction of an IANA timezone name from a datetime.
@@ -425,13 +418,10 @@ def _resolve_iana_name(dt: datetime) -> str:
     return "UNKNOWN"
     # [-----END [030]-----]
 
-
 # [-----END [200]-----]
 
 
 # [300] _local_now — current local time as timezone-aware datetime
-
-
 def _local_now() -> datetime:
     """Return the current local time as a timezone-aware datetime."""
 
@@ -439,13 +429,10 @@ def _local_now() -> datetime:
     return datetime.now(UTC).astimezone()
     # [-----END [010]-----]
 
-
 # [-----END [300]-----]
 
 
 # [400] _parse_iso_utc — strict ISO-8601 Zulu parser
-
-
 def _parse_iso_utc(value: str) -> datetime:
     """
     Parse a strict ISO-8601 Zulu UTC string (YYYY-MM-DDTHH:MM:SSZ).
@@ -462,15 +449,12 @@ def _parse_iso_utc(value: str) -> datetime:
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     # [-----END [020]-----]
 
-
 # [-----END [400]-----]
 
 
 # [50000] Beacon intent: rung implementations
 
 # [100] _try_replay — Rung 1 implementation
-
-
 def _try_replay(
     *,
     replay_timestamp: str | None,
@@ -507,13 +491,10 @@ def _try_replay(
     )
     # [-----END [030]-----]
 
-
 # [-----END [100]-----]
 
 
 # [200] _try_rfc3161_tsa — Rung 2 implementation (STUBBED in v0.1)
-
-
 def _try_rfc3161_tsa(config: LadderConfig) -> MTE | None:
     """
     Attempt Rung 2: query a configured RFC 3161 Time Stamp Authority.
@@ -543,13 +524,10 @@ def _try_rfc3161_tsa(config: LadderConfig) -> MTE | None:
     return None
     # [-----END [020]-----]
 
-
 # [-----END [200]-----]
 
 
 # [300] _try_ntp_sync_verified — Rung 3 implementation
-
-
 def _try_ntp_sync_verified(config: LadderConfig) -> MTE | None:
     """
     Attempt Rung 3: trust the local clock if the OS reports active NTP sync.
@@ -572,13 +550,10 @@ def _try_ntp_sync_verified(config: LadderConfig) -> MTE | None:
     )
     # [-----END [020]-----]
 
-
 # [-----END [300]-----]
 
 
 # [400] _query_os_ntp_sync_status — platform-specific sync detection
-
-
 def _query_os_ntp_sync_status() -> bool:
     """
     Query the operating system for NTP synchronization status.
@@ -641,13 +616,10 @@ def _query_os_ntp_sync_status() -> bool:
     return False
     # [-----END [030]-----]
 
-
 # [-----END [400]-----]
 
 
 # [500] _try_ntp_direct — Rung 4 implementation
-
-
 def _try_ntp_direct(config: LadderConfig) -> MTE | None:
     """
     Attempt Rung 4: query an NTP server directly and verify offset.
@@ -703,13 +675,10 @@ def _try_ntp_direct(config: LadderConfig) -> MTE | None:
     return None
     # [-----END [030]-----]
 
-
 # [-----END [500]-----]
 
 
 # [600] _try_local_clock — Rung 5 implementation
-
-
 def _try_local_clock(config: LadderConfig) -> MTE | None:
     """
     Attempt Rung 5: read the local system clock without any verification.
@@ -728,13 +697,10 @@ def _try_local_clock(config: LadderConfig) -> MTE | None:
     )
     # [-----END [010]-----]
 
-
 # [-----END [600]-----]
 
 
 # [700] _try_manual_entry — Rung 6 implementation
-
-
 def _try_manual_entry(*, manual_timestamp: str | None) -> MTE | None:
     """
     Attempt Rung 6: accept a user-supplied timestamp without provenance.
@@ -762,15 +728,12 @@ def _try_manual_entry(*, manual_timestamp: str | None) -> MTE | None:
     )
     # [-----END [030]-----]
 
-
 # [-----END [700]-----]
 
 
 # [60000] Beacon intent: ladder walker
 
 # [100] walk_ladder — orchestrate rung attempts in configured order
-
-
 def walk_ladder(
     *,
     config: LadderConfig,
@@ -788,6 +751,20 @@ def walk_ladder(
     Per AGBS §4355 (agbs-4355): the returned MTE is latched. Callers MUST
     NOT re-invoke walk_ladder during a single canonization event.
     """
+    # [FSDC] public MAL orchestrator; qualifying trigger #4 (non-trivial error
+    #        semantics — fail-closed per AGBS §4404 / agbs-4404 when all rungs fail)
+    # [PRE] config.rung_order lists rung names known to _dispatch_rung; unknown
+    #        rung names surface as KeyError from dispatch
+    # [POST] returns the first MTE latched from a successful rung; latching
+    #        discipline per AGBS §4355 (agbs-4355) forbids re-invocation within
+    #        one canonization event
+    # [SIDE] may invoke subprocess (NTP sync-status detection), network (NTP
+    #        direct-query, future TSA), and filesystem I/O via individual rungs;
+    #        logs rung-level failures at DEBUG and unexpected exceptions with
+    #        full traceback via logger.exception
+    # [ERR] raises TimestampAcquisitionError when every configured rung fails or
+    #        is disabled; rung-internal ValueError and Exception are caught and
+    #        recorded in the error's attempted list rather than propagated
 
     # [010] initialize per-rung diagnostic accumulator
     attempted: list[tuple[str, str]] = []
@@ -840,13 +817,10 @@ def walk_ladder(
     raise TimestampAcquisitionError(attempted)
     # [-----END [030]-----]
 
-
 # [-----END [100]-----]
 
 
 # [200] _dispatch_rung — map rung name to implementation
-
-
 def _dispatch_rung(
     rung_name: str,
     *,
@@ -883,6 +857,5 @@ def _dispatch_rung(
     # [020] unknown rung name — programming error, fail closed
     raise KeyError(f"Unknown rung name: {rung_name!r}")
     # [-----END [020]-----]
-
 
 # [-----END [200]-----]
