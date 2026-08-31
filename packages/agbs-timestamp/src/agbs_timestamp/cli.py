@@ -43,8 +43,6 @@ logger = logging.getLogger("agbs_timestamp")
 # [20000] Beacon intent: argument parser construction
 
 # [100] _build_parser — assemble the argparse tree
-
-
 def _build_parser() -> argparse.ArgumentParser:
     """
     Build the argparse parser for the agbs-timestamp CLI.
@@ -149,15 +147,12 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
     # [-----END [060]-----]
 
-
 # [-----END [100]-----]
 
 
 # [30000] Beacon intent: subcommand handlers
 
 # [100] _cmd_now — handle the `now` subcommand
-
-
 def _cmd_now(args: argparse.Namespace) -> int:
     """
     Handle the `agbs-timestamp now` subcommand.
@@ -165,6 +160,10 @@ def _cmd_now(args: argparse.Namespace) -> int:
     Acquires an MTE via acquire() and prints it as JSON to stdout.
     Returns 0 on success, 1 on TimestampAcquisitionError.
     """
+    # [SCOPE] runs the acquire() MAL entry point with CLI-supplied inputs, prints
+    #         the resulting MTE as JSON to stdout, and returns a CLI exit code
+    # [OUT-OF-SCOPE] filesystem writes, non-stderr diagnostic output, mutation of
+    #                args, direct rung invocation
 
     # [010] attempt acquisition with optional replay/manual inputs
     try:
@@ -183,13 +182,10 @@ def _cmd_now(args: argparse.Namespace) -> int:
     return 0
     # [-----END [020]-----]
 
-
 # [-----END [100]-----]
 
 
 # [200] _cmd_config_show — handle the `config show` subcommand
-
-
 def _cmd_config_show(args: argparse.Namespace) -> int:
     """
     Handle the `agbs-timestamp config show` subcommand.
@@ -198,6 +194,10 @@ def _cmd_config_show(args: argparse.Namespace) -> int:
     Returns 0 unconditionally; load_default_config() always succeeds
     (falling back to defaults when no file is present).
     """
+    # [SCOPE] loads the active LadderConfig and prints it as JSON to stdout;
+    #         always returns exit code 0 in the current implementation
+    # [OUT-OF-SCOPE] mutation of the loaded config, filesystem writes, network
+    #                calls
 
     # [010] load configuration via the same path acquire() uses
     cfg = load_default_config()
@@ -212,13 +212,10 @@ def _cmd_config_show(args: argparse.Namespace) -> int:
     return 0
     # [-----END [030]-----]
 
-
 # [-----END [200]-----]
 
 
 # [300] _cmd_verify — handle the `verify` subcommand
-
-
 def _cmd_verify(args: argparse.Namespace) -> int:
     """
     Handle the `agbs-timestamp verify` subcommand.
@@ -229,6 +226,10 @@ def _cmd_verify(args: argparse.Namespace) -> int:
 
     Returns 0 on success, 1 on validation failure, 2 on input error.
     """
+    # [SCOPE] loads the input (literal string or JSON file), dispatches to
+    #         verify(), and returns a CLI exit code reflecting the outcome
+    # [OUT-OF-SCOPE] mutation of the input value, network calls, cryptographic
+    #                signature verification
 
     # [010] decide whether the input is a file path or a literal string
     candidate_path = Path(args.value)
@@ -268,15 +269,12 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return 0
     # [-----END [060]-----]
 
-
 # [-----END [300]-----]
 
 
 # [40000] Beacon intent: main entry point
 
 # [100] main — process argv, configure logging, dispatch subcommand
-
-
 def main(argv: list[str] | None = None) -> int:
     """
     CLI entry point. Returns a process exit code (int).
@@ -285,6 +283,22 @@ def main(argv: list[str] | None = None) -> int:
         argv: Optional list of argument strings. If None, uses sys.argv[1:].
               Exposed as a parameter for testability.
     """
+    # [FSDC] top-level CLI entry point invoked by the `agbs-timestamp` console
+    #        script and by `python -m`; qualifying trigger #4 (non-trivial error
+    #        semantics — exit-code contract with fail-closed unknown-command path)
+    # [PRE] argv is either None (use sys.argv[1:]) or a list of argument strings
+    #        as would appear on the command line
+    # [POST] returns an integer exit code: 0 on success, 1 on validation failure,
+    #        2 on argparse or dispatch error; stderr is configured with
+    #        WARNING-level logging by default and DEBUG when --verbose is set
+    # [SIDE] configures the root logger via logging.basicConfig; writes to stdout
+    #        and stderr; may invoke subprocess and network I/O transitively via
+    #        subcommand handlers
+    # [ERR] argparse.parse_args() may call sys.exit() directly on malformed
+    #        arguments; the unhandled-command branch calls parser.error() which
+    #        also calls sys.exit(); returned exit code of 2 is a defensive
+    #        fallback that should be unreachable when argparse validation is
+    #        correct
 
     # [010] parse command-line arguments
     parser = _build_parser()
@@ -314,15 +328,12 @@ def main(argv: list[str] | None = None) -> int:
     return 2
     # [-----END [040]-----]
 
-
 # [-----END [100]-----]
 
 
 # [50000] Beacon intent: script entry guard
 
 # [100] enforce script entry per AGBS §6410.8 (agbs-6410-8)
-
-
 if __name__ == "__main__":
     sys.exit(main())
 # [-----END [100]-----]
