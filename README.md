@@ -2,7 +2,7 @@
 
 Reference implementation of AGBS canonical operations: deterministic canonization, timestamping, and `.artc` packaging.
 
-`agbs-canon-toolkit` is the open-source reference implementation of canonical operations defined by the [AGBS (Agent Governance & Behavior Standards)](https://github.com/) protocol. It provides:
+`agbs-canon-toolkit` is the open-source reference implementation of canonical operations defined by the [AGBS (Agent Governance & Behavior Standards)](https://github.com/xroadtraveler/agbs) protocol. It provides:
 
 - Deterministic canonization of files into a canonical form with a matching cryptographic manifest.
 - RFC 3161-compatible timestamping with a graceful-degradation Mint Authority Ladder.
