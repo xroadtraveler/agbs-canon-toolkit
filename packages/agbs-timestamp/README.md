@@ -2,7 +2,7 @@
 
 AGBS timestamping primitive — Mint Time Envelope generation and verification with explicit source attribution.
 
-`agbs-timestamp` is the timestamping foundation of [`agbs-canon-toolkit`](https://github.com/xroadtraveler/agbs-canon-toolkit). It implements the Mint Authority Abstraction (MAA) and Mint Authority Ladder (MAL) defined in AGBS v0.5.0 §4350–§4356.
+`agbs-timestamp` is the timestamping foundation of [`agbs-canon-toolkit`](https://github.com/xroadtraveler/agbs-canon-toolkit). It implements the Mint Authority Abstraction (MAA) and Mint Authority Ladder (MAL) defined in [AGBS](https://github.com/xroadtraveler/agbs) §4350–§4356.
 
 ## Status
 
