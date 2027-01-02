@@ -86,7 +86,7 @@ The full canonization specification lives in the AGBS protocol document. The rel
 - Canonization Manifest Schema
 - Canonical Anti-Drift Hardening (Raw Hash Supremacy, Preflight Retry)
 
-The full protocol document is not yet publicly available.
+See the [AGBS protocol](https://github.com/xroadtraveler/agbs) for the authoritative text of these rules.
 
 ## License
 
