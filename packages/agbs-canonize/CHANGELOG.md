@@ -32,9 +32,6 @@ Targeting v0.1.0.
 
 ### Notes
 
-- The `README.md` currently notes that the AGBS protocol document is not yet
-  publicly available. The specification link will be restored in a future
-  release once the protocol is published.
 - Markdown-specific normalization (AGBS Horizontal Rule Canonical Form and
   related rules) is deferred beyond v0.1.0. The `markdown.py` module ships
   as a stub to reserve the extension point.
